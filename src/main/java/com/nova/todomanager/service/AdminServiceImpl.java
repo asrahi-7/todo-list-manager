@@ -223,6 +223,7 @@ public class AdminServiceImpl implements AdminService {
         activityRepository.deleteByActorId(userId);
         passwordResetTokenRepository.deleteByUserId(userId);
         resetRequestRepository.deleteByUserId(userId);
+        userRepository.clearTrustedContact(userId);
         userRepository.delete(target);
         activityService.log(admin, ActivityAction.USER_DELETED,
                 "Deleted account '" + username + "' and all its data");

@@ -23,6 +23,12 @@ public interface UserRepository extends JpaRepository<AppUser, Long> {
     /** Users who chose this person as trusted contact (cleanup on delete). */
     List<AppUser> findByTrustedContactId(Long trustedContactId);
 
+    /** Clear trusted-contact pointers to a deleted user. */
+    @org.springframework.data.jpa.repository.Modifying
+    @org.springframework.data.jpa.repository.Query(
+            "update AppUser u set u.trustedContactId = null where u.trustedContactId = :userId")
+    void clearTrustedContact(@org.springframework.data.repository.query.Param("userId") Long userId);
+
     /** Users in one account state, oldest first (e.g. the approval queue). */
     List<AppUser> findByStatusOrderByIdAsc(AccountStatus status);
 
