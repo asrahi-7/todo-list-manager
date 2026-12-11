@@ -15,6 +15,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -64,6 +65,19 @@ public class TodoItem extends BaseEntity {
      */
     @Column(length = 36)
     private String seriesId;
+
+    /**
+     * Optional reminder moment. A background scheduler thread scans
+     * for reminders whose time has come, marks them notified and
+     * writes a REMINDER_FIRED entry into the activity log.
+     * Changing this value re-arms the reminder (notified = false).
+     */
+    private LocalDateTime reminderAt;
+
+    /** True once the scheduler has fired this reminder. */
+    @Column(nullable = false,
+            columnDefinition = "boolean not null default false")
+    private boolean reminderNotified = false;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "owner_id", nullable = false)
@@ -190,6 +204,13 @@ public class TodoItem extends BaseEntity {
         TodoItem next = new TodoItem(title, description, category,
                 recurrence.nextDate(dueDate), priority, owner);
         next.setRecurrence(recurrence);
+        // The reminder moves with the occurrence: same distance
+        // before the due date, armed again (notified = false).
+        if (reminderAt != null) {
+            long shiftDays = java.time.temporal.ChronoUnit.DAYS
+                    .between(dueDate, next.getDueDate());
+            next.setReminderAt(reminderAt.plusDays(shiftDays));
+        }
         next.setSeriesId(seriesId);
         next.setTags(new HashSet<>(tags));
         // Steps start fresh tomorrow: same titles/times, all unchecked.
@@ -263,6 +284,22 @@ public class TodoItem extends BaseEntity {
 
     public void setSeriesId(String seriesId) {
         this.seriesId = seriesId;
+    }
+
+    public LocalDateTime getReminderAt() {
+        return reminderAt;
+    }
+
+    public void setReminderAt(LocalDateTime reminderAt) {
+        this.reminderAt = reminderAt;
+    }
+
+    public boolean isReminderNotified() {
+        return reminderNotified;
+    }
+
+    public void setReminderNotified(boolean reminderNotified) {
+        this.reminderNotified = reminderNotified;
     }
 
     public AppUser getOwner() {

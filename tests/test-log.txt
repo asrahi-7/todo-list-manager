@@ -255,9 +255,13 @@ PASS no-contact approval without in-person rejected (400)
 PASS no-contact approval with in-person works
 PASS in-person path reaches READY (delay 0)
 PASS cancel by code works
+PASS todo with past reminder created
+PASS scheduler fired the reminder (REMINDER_FIRED in activity log)
+PASS todo shows reminderNotified=true after firing
+PASS reminder test todo deleted
 PASS persistence marker created
 
-=== 257/257 checks passed ===
+=== 261/261 checks passed ===
 
 === Phase 2: restart app, data must survive ===
 PASS login works after restart

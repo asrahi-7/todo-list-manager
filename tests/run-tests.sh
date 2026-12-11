@@ -14,6 +14,7 @@ start_app() {
   # SEED_*: throwaway test-only credentials for the ephemeral test
   # database (real demo credentials are never committed).
   RESET_DELAY_HOURS=0 \
+  APP_ASYNC_ENABLED=false \
   SEED_ADMIN_PASSWORD=testadmin1 SEED_ADMIN_ANSWER=testsubject SEED_ADMIN_CODE=11112222 \
   SEED_RAHI_PASSWORD=testrahi1 SEED_RAHI_ANSWER=testuniversity SEED_RAHI_CODE=33334444 \
   SEED_GUEST_PASSWORD=testguest1 SEED_GUEST_ANSWER=testcolour SEED_GUEST_CODE=55556666 \

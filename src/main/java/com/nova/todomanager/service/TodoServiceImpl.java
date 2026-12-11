@@ -172,6 +172,8 @@ public class TodoServiceImpl implements TodoService {
         }
         item.setRecurrence(request.recurrence());
         ensureSeriesId(item);
+        item.setReminderAt(request.reminderAt());
+        item.setReminderNotified(false);
         item.setTags(resolveTags(owner, request.tagIds()));
         applySteps(item, request.steps());
         item.syncStatusWithSteps();
@@ -197,6 +199,12 @@ public class TodoServiceImpl implements TodoService {
         }
         item.setRecurrence(request.recurrence());
         ensureSeriesId(item);
+        // A new reminder moment re-arms the reminder: the background
+        // scheduler will fire it again when the new time comes.
+        if (!java.util.Objects.equals(item.getReminderAt(), request.reminderAt())) {
+            item.setReminderAt(request.reminderAt());
+            item.setReminderNotified(false);
+        }
         item.setTags(resolveTags(owner, request.tagIds()));
         if (request.steps() != null) {
             applySteps(item, request.steps());

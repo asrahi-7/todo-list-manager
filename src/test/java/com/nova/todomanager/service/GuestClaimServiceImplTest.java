@@ -72,7 +72,7 @@ class GuestClaimServiceImplTest {
                 List.of(new Dtos.GuestTagRequest("Exam", "#e53935")),
                 List.of(new Dtos.GuestTodoRequest("Revise OOP", "chapters 1-3", "Study",
                         LocalDate.of(2026, 12, 20), Priority.HIGH, TaskStatus.IN_PROGRESS,
-                        Recurrence.WEEKLY, List.of("Exam"), null)),
+                        Recurrence.WEEKLY, List.of("Exam"), null, null)),
                 List.of(new Dtos.GuestNoteRequest("Ideas", "some text", false, null, null, null, null, 0)));
 
         Dtos.GuestClaimResponse r = service.claim(owner, req);
@@ -106,7 +106,7 @@ class GuestClaimServiceImplTest {
                         Recurrence.DAILY, List.of(),
                         List.of(new com.nova.todomanager.dto.StepRequest(null, "Fajr", "05:00", true),
                                 new com.nova.todomanager.dto.StepRequest(null, "Dhuhr", "13:00", true),
-                                new com.nova.todomanager.dto.StepRequest(null, "Isha", "20:00", false)))),
+                                new com.nova.todomanager.dto.StepRequest(null, "Isha", "20:00", false)), null)),
                 List.of());
 
         Dtos.GuestClaimResponse r = service.claim(owner, req);
@@ -130,7 +130,7 @@ class GuestClaimServiceImplTest {
         Dtos.GuestClaimRequest req = new Dtos.GuestClaimRequest(
                 List.of(new Dtos.GuestTagRequest("Exam", "#e53935")),
                 List.of(new Dtos.GuestTodoRequest("Tagged", null, null, null,
-                        null, null, null, List.of("EXAM"), null)),
+                        null, null, null, List.of("EXAM"), null, null)),
                 List.of());
 
         Dtos.GuestClaimResponse r = service.claim(owner, req);
@@ -147,7 +147,7 @@ class GuestClaimServiceImplTest {
         Dtos.GuestClaimRequest req = new Dtos.GuestClaimRequest(
                 List.of(),
                 List.of(new Dtos.GuestTodoRequest("Orphan tag task", null, null, null,
-                        null, null, null, List.of("Urgent"), null)),
+                        null, null, null, List.of("Urgent"), null, null)),
                 List.of());
 
         Dtos.GuestClaimResponse r = service.claim(owner, req);
@@ -169,8 +169,8 @@ class GuestClaimServiceImplTest {
     void claimSkipsBlankTitles() {
         Dtos.GuestClaimRequest req = new Dtos.GuestClaimRequest(
                 List.of(),
-                List.of(new Dtos.GuestTodoRequest("  ", null, null, null, null, null, null, null, null),
-                        new Dtos.GuestTodoRequest("Real task", null, null, null, null, null, null, null, null)),
+                List.of(new Dtos.GuestTodoRequest("  ", null, null, null, null, null, null, null, null, null),
+                        new Dtos.GuestTodoRequest("Real task", null, null, null, null, null, null, null, null, null)),
                 List.of(new Dtos.GuestNoteRequest("", "x", false, null, null, null, null, 0)));
 
         Dtos.GuestClaimResponse r = service.claim(owner, req);
@@ -215,7 +215,7 @@ class GuestClaimServiceImplTest {
     void oversizedClaimIsRejected() {
         List<Dtos.GuestTodoRequest> many = new ArrayList<>();
         for (int i = 0; i < GuestClaimServiceImpl.MAX_TODOS + 1; i++) {
-            many.add(new Dtos.GuestTodoRequest("t" + i, null, null, null, null, null, null, null, null));
+            many.add(new Dtos.GuestTodoRequest("t" + i, null, null, null, null, null, null, null, null, null));
         }
         ApiException ex = assertThrows(ApiException.class,
                 () -> service.claim(owner, new Dtos.GuestClaimRequest(List.of(), many, List.of())));

@@ -9,7 +9,7 @@ reminders, calendar grouping, CSV export, global search, notes CRUD,
 profile edit, password change, activity log.
 Persistence-across-restart is tested by the shell wrapper (run-tests.sh).
 """
-import json, sys, urllib.request, urllib.error
+import json, sys, time, urllib.request, urllib.error
 from datetime import date, timedelta
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://localhost:8080"
@@ -953,6 +953,34 @@ check("in-person path reaches READY (delay 0)", st == 200 and lstat["status"] ==
 st, _ = call("POST", "/api/auth/reset-request/cancel",
              body={"username": "lostuser3", "code": reg9["recoveryCode"]})
 check("cancel by code works", st == 200, st)
+
+# ---- reminder scheduler (background thread) ----
+from datetime import datetime, timedelta
+past_reminder = (datetime.now() - timedelta(minutes=1)).isoformat(timespec="seconds")
+st, rem_todo = call("POST", "/api/todos", rt, {
+    "title": "REMINDER-TEST", "category": "Test", "reminderAt": past_reminder})
+check("todo with past reminder created", st == 201
+      and rem_todo.get("reminderAt") is not None
+      and rem_todo.get("reminderNotified") is False, (st, rem_todo))
+rem_id = rem_todo["id"]
+fired = False
+notified = False
+for _ in range(23):  # poll up to ~46s: the scheduler scans every 30s
+    time.sleep(2)
+    st, act = call("GET", "/api/activity?limit=30", rt)
+    if st == 200 and any(a["action"] == "REMINDER_FIRED"
+                         and "REMINDER-TEST" in (a.get("details") or "") for a in act):
+        fired = True
+    st, todos_now = call("GET", "/api/todos", rt)
+    mine = next((t for t in todos_now if t["id"] == rem_id), None)
+    if mine and mine.get("reminderNotified") is True:
+        notified = True
+    if fired and notified:
+        break
+check("scheduler fired the reminder (REMINDER_FIRED in activity log)", fired)
+check("todo shows reminderNotified=true after firing", notified)
+st, _ = call("DELETE", f"/api/todos/{rem_id}", rt)
+check("reminder test todo deleted", st == 200, st)
 
 # Leave a marker todo on rahi for the restart-persistence check
 st, marker = call("POST", "/api/todos", rt, {"title": "PERSISTENCE-MARKER", "category": "Test"})

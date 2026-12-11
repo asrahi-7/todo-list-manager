@@ -237,6 +237,10 @@ label input, label select { margin-top: 5px; }
 .badge.status-IN_PROGRESS { background: #dbeafe; color: #1d4ed8; border-color: #bfdbfe; }
 .badge.cat { background: #ede9fe; color: #5b21b6; border-color: #ddd6fe; }
 .badge.repeat { background: #ffedd5; color: #9a3412; border-color: #fed7aa; }
+.badge.reminder { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; }
+.badge.reminder.fired { background: #fee2e2; color: #b91c1c; border-color: #fecaca; font-weight: 600; }
+html[data-theme="dark"] .badge.reminder { background: #232946; color: #a5b4fc; border-color: #3730a3; }
+html[data-theme="dark"] .badge.reminder.fired { background: #4a1717; color: #fca5a5; border-color: #7f1d1d; }
 html[data-theme="dark"] .badge.HIGH { background: #4a1717; color: #fca5a5; border-color: #7f1d1d; }
 html[data-theme="dark"] .badge.MEDIUM { background: #453208; color: #fcd34d; border-color: #92400e; }
 html[data-theme="dark"] .badge.LOW, html[data-theme="dark"] .badge.status-COMPLETED { background: #12331f; color: #86efac; border-color: #166534; }

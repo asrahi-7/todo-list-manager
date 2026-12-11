@@ -189,6 +189,13 @@ admin who sets passwords could impersonate users). Instead:
   time order, each with its own checkbox), Overdue / Due today / Coming
   up (next 7 days), colour-coded by urgency (red overdue, amber today,
   green upcoming)
+- **Task reminders (background thread)**: give any task a reminder
+  date-time in the task form. A scheduler thread scans every 30
+  seconds; when the moment comes it marks the task "Reminder fired"
+  and writes a `REMINDER_FIRED` entry into your activity log.
+  Completing the task silences its reminder; editing the reminder
+  time re-arms it; a recurring task's next occurrence carries the
+  reminder forward
 - **Calendar view**: a real month grid — today highlighted, task dots
   and count badges on busy dates, red ring on overdue dates,
   previous/next month navigation; click a date to see its tasks and
@@ -274,7 +281,7 @@ seeding, so production keeps working with the variables unset.
 | Password security | BCrypt (`spring-security-crypto`) |
 | Front end | Plain HTML + CSS + JavaScript (single page, no build step) |
 | Hosting (free) | **Render** free web service (Docker) |
-| Tests | JUnit 5 + Mockito unit tests (130), Python API test script (257 checks), Playwright browser checks |
+| Tests | JUnit 5 + Mockito unit tests (140), Python API test script (261 checks), Playwright browser checks |
 
 Everything runs on free tiers — no paid service, no credit card required.
 
@@ -402,6 +409,36 @@ todo-web/
 | **Password-recovery security design** | Security answers + 8-digit codes stored only as BCrypt hashes (`SecurityUtil.normalizeAnswer` makes answers case-insensitive); reset tokens are random, single-use, 10-minute expiry, stored as SHA-256 hashes (`PasswordResetToken.isUsableAt`); an in-memory `Map` of failed attempts rate-limits guessing (5 tries / 15 min); a successful reset invalidates all sessions. The recovery code is permanent — there is no regenerate operation anywhere. |
 | **Supervised reset state machine** | `ResetRequest` + `ResetRequestStatus.effectiveStatus()` model PENDING_APPROVALS → DELAY → READY → COMPLETED/CANCELLED/EXPIRED; `ResetRequestServiceImpl` enforces two-different-people approvals, self-approval and in-person guards; `ResetDelayGuard` keeps the old password working during the delay and blocks it only once READY. Every transition is audit-logged. |
 | **Zero-knowledge notes encryption** | Browser-side WebCrypto (AES-GCM DEK wrapped by PBKDF2 keys from password + recovery code); the server stores only opaque wrapped blobs and ciphertext (`NotesKeyService`, `Note.applyCiphertext`, key versions). Encrypted notes can never be downgraded to plaintext, and the audit log never contains an encrypted note's title. |
+| **Multithreading** | Two dedicated thread pools beside the web server's request threads (`config/ThreadingConfig`): `reminder-*` scheduler threads run `ReminderScheduler.scanDueReminders()` every 30 s (`@Scheduled`), and `activity-*` worker threads write audit rows asynchronously (`@Async("activityExecutor")` in `ActivityServiceImpl`, each in its own transaction). Failed-attempt counters in the password-reset services are guarded by `synchronized` blocks so concurrent guesses cannot corrupt the count. |
+
+### Multithreading in this project
+
+The application runs several kinds of threads at the same time:
+
+- **Request threads** — the embedded Tomcat server handles many
+  users' HTTP requests concurrently (one thread per request).
+- **Reminder scheduler threads (`reminder-*`)** — a
+  `ThreadPoolTaskScheduler` (pool size 2) wakes every 30 seconds and
+  runs `ReminderScheduler.scanDueReminders()`: it queries for tasks
+  whose `reminderAt` has passed, marks them notified and logs
+  `REMINDER_FIRED`. The server log prints the firing thread's name.
+- **Activity worker threads (`activity-*`)** — a
+  `ThreadPoolTaskExecutor` (core 2, max 4, queue 100) writes
+  activity-log rows via `@Async`. A user request finishes its real
+  work and returns without waiting for the audit insert; the write
+  loads the actor by id inside its own transaction on the worker
+  thread. (`app.async.enabled=false` switches back to inline writes
+  for tests.)
+- **Thread safety** — the failed-attempt maps in
+  `PasswordResetServiceImpl` and `ResetRequestServiceImpl` are
+  updated inside `synchronized` blocks, and login sessions live in a
+  `ConcurrentHashMap`, so concurrent requests cannot corrupt shared
+  state.
+
+**Demo it:** create a task with a reminder one minute in the future,
+wait for the card to switch to "Reminder fired", then open the
+Activity tab and show the `REMINDER_FIRED` entry — it was written
+by a background thread while nobody was clicking anything.
 
 ## API endpoints
 
@@ -481,17 +518,19 @@ with a clear message.
 ## Tests
 
 ```bash
-# Unit tests (JUnit, 130 tests: services, approval rules, recurrence, steps,
+# Unit tests (JUnit, 140 tests: services, approval rules, recurrence, steps,
 # username change, role guards, guest-data claim, forgot-password
 # flow, supervised lost-both reset lifecycle (delay + cancel +
-# approvals), notes-key wrapping rules, encrypted-note guards)
+# approvals), notes-key wrapping rules, encrypted-note guards,
+# reminder scheduler + async activity thread pool)
 mvn test
 
-# Full API test: starts the app (RESET_DELAY_HOURS=0), runs 257 checks
+# Full API test: starts the app (RESET_DELAY_HOURS=0), runs 261 checks
 # (auth, approval flow, tags, recurrence, steps, reminders, calendar,
 # CSV, search, isolation, username change, guest claim, role guards,
 # admin set-password endpoint gone, forgot-password end-to-end,
-# permanent recovery code, notes encryption, lost-both lifecycle, ...),
+# permanent recovery code, notes encryption, lost-both lifecycle,
+# background reminder scheduler firing, ...),
 # restarts the app and verifies the data survived
 bash tests/run-tests.sh
 ```

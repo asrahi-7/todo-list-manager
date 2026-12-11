@@ -337,14 +337,17 @@ public final class Dtos {
             Recurrence recurrence,
             List<Long> tagIds,
             /** Steps (subtasks); null = leave steps unchanged on update. */
-            @jakarta.validation.Valid List<StepRequest> steps) {
+            @jakarta.validation.Valid List<StepRequest> steps,
+            /** Optional reminder moment (ISO local date-time); past = fires at once. */
+            LocalDateTime reminderAt) {
     }
 
     public record TodoResponse(Long id, String title, String description, String category,
                                LocalDate dueDate, Priority priority, TaskStatus status,
                                Recurrence recurrence, List<TagResponse> tags,
                                boolean done, boolean overdue, LocalDateTime createdAt,
-                               List<StepResponse> steps, int stepsDone, int stepsTotal) {
+                               List<StepResponse> steps, int stepsDone, int stepsTotal,
+                               LocalDateTime reminderAt, boolean reminderNotified) {
         public static TodoResponse from(TodoItem t) {
             List<TagResponse> tags = t.getTags().stream()
                     .map(TagResponse::brief)
@@ -361,7 +364,8 @@ public final class Dtos {
             return new TodoResponse(t.getId(), t.getTitle(), t.getDescription(), t.getCategory(),
                     t.getDueDate(), t.getPriority(), t.getStatus(), t.getRecurrence(), tags,
                     t.isDone(), t.isOverdue(), t.getCreatedAt(),
-                    steps, t.stepsDone(), t.stepsTotal());
+                    steps, t.stepsDone(), t.stepsTotal(),
+                    t.getReminderAt(), t.isReminderNotified());
         }
     }
 
@@ -458,7 +462,8 @@ public final class Dtos {
             Recurrence recurrence,
             List<String> tagNames,
             /** Guest steps keep their checked state through the claim. */
-            @jakarta.validation.Valid List<StepRequest> steps) {
+            @jakarta.validation.Valid List<StepRequest> steps,
+            LocalDateTime reminderAt) {
     }
 
     public record GuestNoteRequest(

@@ -31,6 +31,14 @@ public interface TodoRepository extends JpaRepository<TodoItem, Long> {
 
     long countByOwnerId(Long ownerId);
 
+    /**
+     * Reminders whose moment has come and that have not fired yet.
+     * Completed tasks are excluded: finishing a task silences its
+     * reminder. Used by the background ReminderScheduler thread.
+     */
+    java.util.List<TodoItem> findByReminderAtLessThanEqualAndReminderNotifiedFalseAndStatusNot(
+            java.time.LocalDateTime now, com.nova.todomanager.model.TaskStatus status);
+
     /** Clears tag links first so deleting a user cannot violate foreign keys. */
     @Modifying
     @Query(value = "delete from todo_tags where todo_id in (select id from todo_items where owner_id = :ownerId)",

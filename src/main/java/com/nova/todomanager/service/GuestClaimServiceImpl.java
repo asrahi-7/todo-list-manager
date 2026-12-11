@@ -91,6 +91,8 @@ public class GuestClaimServiceImpl implements GuestClaimService {
                     g.priority() == null ? Priority.MEDIUM : g.priority(), owner);
             item.setStatus(g.status() == null ? TaskStatus.PENDING : g.status());
             item.setRecurrence(g.recurrence() == null ? Recurrence.NONE : g.recurrence());
+            item.setReminderAt(g.reminderAt());
+            item.setReminderNotified(false);
             if (item.isRecurring()) {
                 item.setSeriesId(java.util.UUID.randomUUID().toString());
             }

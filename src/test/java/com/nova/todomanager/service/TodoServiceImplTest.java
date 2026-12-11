@@ -225,9 +225,9 @@ class TodoServiceImplTest {
         when(todoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         service.create(owner, new Dtos.TodoRequest("Daily task", null, "Study",
-                LocalDate.now(), Priority.MEDIUM, null, Recurrence.DAILY, null, null));
+                LocalDate.now(), Priority.MEDIUM, null, Recurrence.DAILY, null, null, null));
         service.create(owner, new Dtos.TodoRequest("One-off task", null, "Study",
-                LocalDate.now(), Priority.MEDIUM, null, Recurrence.NONE, null, null));
+                LocalDate.now(), Priority.MEDIUM, null, Recurrence.NONE, null, null, null));
 
         ArgumentCaptor<TodoItem> captor = ArgumentCaptor.forClass(TodoItem.class);
         verify(todoRepository, times(2)).save(captor.capture());
@@ -313,13 +313,50 @@ class TodoServiceImplTest {
                 Recurrence.DAILY, null,
                 List.of(new com.nova.todomanager.dto.StepRequest(null, "Fajr", "05:00", null),
                         new com.nova.todomanager.dto.StepRequest(null, "Dhuhr", "13:00", null),
-                        new com.nova.todomanager.dto.StepRequest(null, "Isha", "20:00", null))));
+                        new com.nova.todomanager.dto.StepRequest(null, "Isha", "20:00", null)), null));
 
         assertEquals(3, r.stepsTotal());
         assertEquals(0, r.stepsDone());
         assertEquals("Fajr", r.steps().get(0).title());
         assertEquals("05:00", r.steps().get(0).time());
         assertEquals(TaskStatus.PENDING, r.status());
+    }
+
+    @Test
+    void createStoresReminderAndResponseExposesIt() {
+        when(todoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        java.time.LocalDateTime at = java.time.LocalDateTime.now().plusHours(2);
+
+        Dtos.TodoResponse r = service.create(owner, new Dtos.TodoRequest(
+                "Call sir", null, "Study", LocalDate.now(), Priority.HIGH, null,
+                Recurrence.NONE, null, null, at));
+
+        assertEquals(at, r.reminderAt());
+        assertEquals(false, r.reminderNotified());
+    }
+
+    @Test
+    void changingReminderAtRearmsItKeepingSameMomentDoesNot() {
+        TodoItem t = item("Call sir", TaskStatus.PENDING, LocalDate.now());
+        java.time.LocalDateTime first = java.time.LocalDateTime.now().plusHours(1);
+        t.setReminderAt(first);
+        t.setReminderNotified(true); // already fired once
+        when(todoRepository.findByIdAndOwnerId(any(), any())).thenReturn(Optional.of(t));
+        when(todoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Same moment: stays notified.
+        Dtos.TodoResponse same = service.update(owner, 1L, new Dtos.TodoRequest(
+                "Call sir", null, "Study", LocalDate.now(), Priority.HIGH, null,
+                Recurrence.NONE, null, null, first));
+        assertEquals(true, same.reminderNotified());
+
+        // New moment: re-armed for the scheduler.
+        java.time.LocalDateTime second = first.plusHours(3);
+        Dtos.TodoResponse moved = service.update(owner, 1L, new Dtos.TodoRequest(
+                "Call sir", null, "Study", LocalDate.now(), Priority.HIGH, null,
+                Recurrence.NONE, null, null, second));
+        assertEquals(second, moved.reminderAt());
+        assertEquals(false, moved.reminderNotified());
     }
 
     @Test

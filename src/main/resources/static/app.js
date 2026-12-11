@@ -494,8 +494,12 @@ function decorate(t) {
   const done = t.status === "COMPLETED";
   const overdue = !!t.dueDate && !done && t.dueDate < todayStr();
   const steps = sortedSteps(t.steps);
+  // Guest mode has no server scheduler: a past reminder reads as
+  // fired. Logged-in tasks trust the server's reminderNotified.
+  const reminderNotified = !!t.reminderNotified
+    || (isGuest() && !!t.reminderAt && !done && new Date(t.reminderAt) <= new Date());
   return {
-    ...t, done, overdue, steps,
+    ...t, done, overdue, steps, reminderNotified,
     stepsTotal: steps.length,
     stepsDone: steps.filter((s) => s.done).length
   };
@@ -665,9 +669,12 @@ async function dataUpdateTodo(id, payload) {
     const item = data.todos.find((t) => String(t.id) === String(id));
     if (!item) throw new Error("Task not found");
     const wasDone = item.status === "COMPLETED";
+    const oldReminderAt = item.reminderAt || null;
     // Reconcile steps: keep checked state for steps that survive the edit.
     const oldById = new Map((item.steps || []).map((s) => [String(s.id), s]));
     Object.assign(item, payload);
+    // A new reminder moment re-arms the reminder (mirrors the server).
+    if ((payload.reminderAt || null) !== oldReminderAt) item.reminderNotified = false;
     item.tags = data.tags.filter((t) => payload.tagIds.map(String).includes(String(t.id)));
     delete item.tagIds;
     item.steps = (payload.steps || []).map((s) => {
@@ -908,7 +915,8 @@ async function claimGuestData() {
     todos: d.todos.map((t) => ({
       title: t.title, description: t.description || null, category: t.category || null,
       dueDate: t.dueDate || null, priority: t.priority, status: t.status,
-      recurrence: t.recurrence || "NONE", tagNames: (t.tags || []).map((tag) => tag.name),
+      recurrence: t.recurrence || "NONE", reminderAt: t.reminderAt || null,
+      tagNames: (t.tags || []).map((tag) => tag.name),
       // Guest step ids are browser strings; the server assigns real ids.
       steps: (t.steps || []).map((s) => ({ id: null, title: s.title, time: s.time || null, done: !!s.done }))
     })),
@@ -1595,6 +1603,13 @@ function taskHtml(t) {
     `<span class="tag-chip" style="background:${esc(tag.color)}">${esc(tag.name)}</span>`).join("");
   const repeatHtml = t.recurrence && t.recurrence !== "NONE"
     ? `<span class="badge repeat">${esc(recurrenceLabel(t.recurrence))}</span>` : "";
+  let reminderHtml = "";
+  if (t.reminderAt) {
+    const when = String(t.reminderAt).replace("T", " ").slice(0, 16);
+    reminderHtml = t.reminderNotified
+      ? `<span class="badge reminder fired">Reminder fired: ${esc(when)}</span>`
+      : `<span class="badge reminder">Reminder: ${esc(when)}</span>`;
+  }
   const steps = sortedSteps(t.steps);
   let stepsHtml = "";
   if (steps.length) {
@@ -1626,7 +1641,7 @@ function taskHtml(t) {
         <span class="badge ${esc(t.priority)}">${esc(t.priority)}</span>
         <span class="badge status-${esc(t.status)}">${esc(statusLabel(t.status))}</span>
         <span class="badge cat">${esc(t.category)}</span>
-        ${tagsHtml}${repeatHtml}${dueHtml}
+        ${tagsHtml}${repeatHtml}${dueHtml}${reminderHtml}
       </div>
     </div>
     <div class="task-actions">
@@ -1698,6 +1713,7 @@ function startEditTodo(t) {
   $("todoDesc").value = t.description || "";
   $("todoCategory").value = t.category || "";
   $("todoDue").value = t.dueDate || "";
+  $("todoReminder").value = t.reminderAt ? String(t.reminderAt).slice(0, 16) : "";
   $("todoPriority").value = t.priority;
   $("todoStatus").value = t.status;
   $("todoRecurrence").value = t.recurrence || "NONE";
@@ -1806,6 +1822,7 @@ $("todoForm").addEventListener("submit", async (e) => {
     description: $("todoDesc").value.trim() || null,
     category: $("todoCategory").value.trim() || null,
     dueDate: $("todoDue").value || null,
+    reminderAt: $("todoReminder").value || null,
     priority: $("todoPriority").value,
     status: $("todoStatus").value,
     recurrence: $("todoRecurrence").value,
