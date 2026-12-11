@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>To-Do List Manager</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== APP (guest-first: the interface opens immediately) ===== -->
+<div id="appView">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">✓</span>
+      <span class="brand-text">To-Do List Manager</span>
+    </div>
+    <div class="userbox">
+      <span id="whoami" class="whoami"></span>
+      <button id="themeBtn" class="btn small ghost" title="Switch dark/light theme">Dark</button>
+      <span id="authButtons">
+        <button id="openLoginBtn" class="btn small">Log In</button>
+        <button id="openRegisterBtn" class="btn small primary">Create Account</button>
+      </span>
+      <button id="logoutBtn" class="btn small hidden">Log Out</button>
+    </div>
+  </header>
+
+  <!-- Guest banner -->
+  <div id="guestBanner" class="guest-banner hidden">
+    <span>You're browsing as a <strong>guest</strong> — your tasks are saved in this browser only.
+    Log in to save them permanently to your account.</span>
+    <button id="bannerLoginBtn" class="btn small primary">Log In</button>
+  </div>
+
+  <!-- Lost-both reset banners (delay warning + completion notice) -->
+  <div id="resetDelayBanner" class="reset-banner delay hidden">
+    <span>⚠️ <strong>A password reset is pending for your account</strong> (approved by an admin
+    and your trusted contact). It will complete at <strong id="resetDelayWhen">—</strong>.
+    Your old password still works until then. If this was not you, cancel it now.</span>
+    <button id="cancelResetBtn" class="btn small danger">Cancel Reset</button>
+  </div>
+  <div id="resetNoticeBanner" class="reset-banner notice hidden">
+    <span>🔐 <strong>Your password was reset</strong> with admin + trusted-contact approval on
+    <strong id="resetNoticeWhen">—</strong>. If this was not you, contact the admin immediately:
+    asrahi420@gmail.com</span>
+    <button id="dismissNoticeBtn" class="btn small">Dismiss</button>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="todos">My Tasks</button>
+    <button class="tab" data-tab="reminders">Reminders</button>
+    <button class="tab" data-tab="calendar">Calendar</button>
+    <button class="tab" data-tab="notes">My Notes</button>
+    <button class="tab" data-tab="activity">Activity</button>
+    <button class="tab" data-tab="profile">Profile</button>
+    <button class="tab hidden" id="adminTab" data-tab="admin">Admin Panel</button>
+  </nav>
+
+  <main class="container">
+
+    <!-- Global search (tasks + notes) -->
+    <div class="card search-card">
+      <form id="globalSearchForm" class="row">
+        <input id="globalSearch" class="grow" type="search" placeholder="Search everything: tasks and notes...">
+        <button type="submit" class="btn primary">Search</button>
+        <button type="button" id="globalSearchClear" class="btn hidden">Clear</button>
+      </form>
+      <div id="searchResults" class="hidden"></div>
+    </div>
+
+    <!-- TODOS -->
+    <section id="tab-todos" class="tabpage active">
+      <div class="stats">
+        <div class="stat"><span id="statTotal">0</span><small>Total</small></div>
+        <div class="stat ok-stat"><span id="statCompleted">0</span><small>Completed</small></div>
+        <div class="stat"><span id="statPending">0</span><small>Pending</small></div>
+        <div class="stat"><span id="statInProgress">0</span><small>In Progress</small></div>
+        <div class="stat warn-stat"><span id="statDueToday">0</span><small>Due Today</small></div>
+        <div class="stat danger-stat"><span id="statOverdue">0</span><small>Overdue</small></div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-label">Completion: <strong id="statPercent">0%</strong></div>
+        <div class="progress-bar"><div id="progressFill"></div></div>
+      </div>
+
+      <form id="todoForm" class="card">
+        <h3 id="todoFormTitle">Add a task</h3>
+        <input id="todoTitle" type="text" placeholder="Task title *" required maxlength="200">
+        <textarea id="todoDesc" placeholder="Description (optional)" rows="2" maxlength="1000"></textarea>
+        <div class="row">
+          <label class="grow">Category
+            <input id="todoCategory" type="text" list="categoryList" placeholder="General" maxlength="60">
+            <datalist id="categoryList"></datalist>
+          </label>
+          <label class="grow">Due date <input id="todoDue" type="date"></label>
+        </div>
+        <div class="row">
+          <label class="grow">Priority
+            <select id="todoPriority">
+              <option value="LOW">Low</option>
+              <option value="MEDIUM" selected>Medium</option>
+              <option value="HIGH">High</option>
+            </select>
+          </label>
+          <label class="grow">Status
+            <select id="todoStatus">
+              <option value="PENDING" selected>Pending</option>
+              <option value="IN_PROGRESS">In Progress</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+          </label>
+          <label class="grow">Repeat
+            <select id="todoRecurrence">
+              <option value="NONE" selected>Never</option>
+              <option value="DAILY">Daily</option>
+              <option value="WEEKLY">Weekly</option>
+              <option value="MONTHLY">Monthly</option>
+            </select>
+          </label>
+        </div>
+        <div class="tag-picker">
+          <div class="tag-picker-head">
+            <strong>Tags</strong>
+            <span id="tagPickerEmpty" class="hint">No tags yet - create one below.</span>
+          </div>
+          <div id="tagCheckboxes" class="tag-checkboxes"></div>
+          <div class="row tag-create">
+            <input id="newTagName" class="grow" type="text" placeholder="New tag name" maxlength="40">
+            <input id="newTagColor" type="color" value="#2563eb" title="Tag colour">
+            <button type="button" id="createTagBtn" class="btn small">Add Tag</button>
+          </div>
+        </div>
+        <div class="steps-picker">
+          <div class="tag-picker-head">
+            <strong>Steps (optional)</strong>
+            <span class="hint">Split the task into steps - each step is checked on its own, with its own time. Example: the five daily prayers.</span>
+          </div>
+          <div id="stepsEditor"></div>
+          <div class="row steps-actions">
+            <button type="button" id="addStepBtn" class="btn small">+ Add step</button>
+            <button type="button" id="namazTemplateBtn" class="btn small accent">Namaz - 5 times daily</button>
+          </div>
+        </div>
+        <div class="row">
+          <button type="submit" class="btn primary" id="todoSubmit">Add Task</button>
+          <button type="button" class="btn hidden" id="todoCancelEdit">Cancel edit</button>
+        </div>
+      </form>
+
+      <div class="toolbar">
+        <div class="filters">
+          <button class="chip active" data-status="">All</button>
+          <button class="chip" data-status="PENDING">Pending</button>
+          <button class="chip" data-status="IN_PROGRESS">In Progress</button>
+          <button class="chip" data-status="COMPLETED">Completed</button>
+        </div>
+        <input id="todoSearch" type="search" placeholder="Search tasks...">
+      </div>
+      <div class="toolbar">
+        <label>Category
+          <select id="filterCategory"><option value="">All categories</option></select>
+        </label>
+        <label>Priority
+          <select id="filterPriority">
+            <option value="">All priorities</option>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </label>
+        <label>Tag
+          <select id="filterTag"><option value="">All tags</option></select>
+        </label>
+        <label>Sort by
+          <select id="sortSelect">
+            <option value="dueDate" selected>Due date</option>
+            <option value="priority">Priority</option>
+            <option value="created">Newest first</option>
+          </select>
+        </label>
+        <button id="exportCsvBtn" class="btn small">Export CSV</button>
+      </div>
+
+      <div id="todoList"></div>
+      <p id="todoEmpty" class="empty hidden">No tasks match. Add a task above or change the filters.</p>
+      <div class="pagination">
+        <button id="prevPageBtn" class="btn small">Previous</button>
+        <span id="pageInfo">Page 1 of 1</span>
+        <button id="nextPageBtn" class="btn small">Next</button>
+        <label>Per page
+          <select id="pageSize">
+            <option value="5" selected>5</option>
+            <option value="10">10</option>
+            <option value="20">20</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- REMINDERS -->
+    <section id="tab-reminders" class="tabpage hidden">
+      <div class="card rem-card rem-steps">
+        <h3>Today's steps</h3>
+        <p class="hint">Steps of today's tasks that are still pending, in time order.</p>
+        <div id="remTodaySteps"></div>
+        <p id="remTodayStepsEmpty" class="empty hidden">No pending steps for today.</p>
+      </div>
+      <div class="card rem-card rem-overdue">
+        <h3 class="danger-title">Overdue</h3>
+        <div id="remOverdue"></div>
+        <p id="remOverdueEmpty" class="empty hidden">Nothing overdue. Well done!</p>
+      </div>
+      <div class="card rem-card rem-today">
+        <h3>Due today</h3>
+        <div id="remToday"></div>
+        <p id="remTodayEmpty" class="empty hidden">Nothing due today.</p>
+      </div>
+      <div class="card rem-card rem-upcoming">
+        <h3>Coming up (next 7 days)</h3>
+        <div id="remUpcoming"></div>
+        <p id="remUpcomingEmpty" class="empty hidden">Nothing due in the next 7 days.</p>
+      </div>
+    </section>
+
+    <!-- CALENDAR -->
+    <section id="tab-calendar" class="tabpage hidden">
+      <div class="card calendar-card">
+        <div class="cal-head">
+          <button id="calPrevBtn" class="btn small" title="Previous month">‹ Prev</button>
+          <h3 id="calMonthLabel">Month</h3>
+          <button id="calTodayBtn" class="btn small">Today</button>
+          <button id="calNextBtn" class="btn small" title="Next month">Next ›</button>
+        </div>
+        <div class="cal-weekdays">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+        </div>
+        <div id="calendarGrid" class="cal-grid"></div>
+        <div class="cal-legend">
+          <span><i class="dot dot-high"></i> High priority</span>
+          <span><i class="dot dot-med"></i> Medium</span>
+          <span><i class="dot dot-low"></i> Low</span>
+          <span><i class="dot dot-done"></i> Completed</span>
+          <span class="legend-overdue">Red ring = overdue</span>
+        </div>
+      </div>
+      <div class="card cal-day-panel">
+        <h3 id="calDayTitle">Select a date</h3>
+        <div id="calDayTasks"></div>
+        <p id="calDayEmpty" class="empty hidden">No tasks on this date.</p>
+        <form id="calQuickAdd" class="row cal-quick">
+          <input id="calQuickTitle" class="grow" type="text" placeholder="Add a task for this date..." required maxlength="200">
+          <select id="calQuickPriority">
+            <option value="LOW">Low</option>
+            <option value="MEDIUM" selected>Medium</option>
+            <option value="HIGH">High</option>
+          </select>
+          <button type="submit" class="btn primary">Add</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- NOTES -->
+    <section id="tab-notes" class="tabpage hidden">
+      <!-- Notes-encryption status / setup / unlock (logged-in only) -->
+      <div id="notesCryptoBanner" class="card crypto-card hidden"></div>
+      <form id="noteForm" class="card">
+        <h3 id="noteFormTitle">Add a note</h3>
+        <p class="hint" id="noteCryptoHint">🔒 Notes are encrypted in your browser before they
+          are saved — the server only stores ciphertext, so nobody (not even an admin) can read them.</p>
+        <input id="noteTitle" type="text" placeholder="Note title *" required maxlength="200">
+        <textarea id="noteContent" placeholder="Write your note..." rows="4" maxlength="5000"></textarea>
+        <div class="row">
+          <button type="submit" class="btn primary" id="noteSubmit">Add Note</button>
+          <button type="button" class="btn hidden" id="noteCancelEdit">Cancel edit</button>
+        </div>
+      </form>
+      <div id="noteList" class="notes-grid"></div>
+      <p id="noteEmpty" class="empty hidden">No notes yet. Add your first note above.</p>
+    </section>
+
+    <!-- ACTIVITY -->
+    <section id="tab-activity" class="tabpage hidden">
+      <div class="card">
+        <h3>My recent activity</h3>
+        <p id="activityGuestHint" class="hint hidden">You are in guest mode: this shows activity from this browser.
+          Log in to keep a permanent activity history in your account.</p>
+        <div id="activityList" class="activity-list"></div>
+        <p id="activityEmpty" class="empty hidden">No activity yet.</p>
+      </div>
+    </section>
+
+    <!-- PROFILE -->
+    <section id="tab-profile" class="tabpage hidden">
+      <div id="profileGuest" class="card hidden">
+        <h3>You're browsing as a guest</h3>
+        <p>Log in (or create an account) to keep your tasks, notes and tags saved permanently.
+          Everything you made as a guest will move into your account automatically when you log in.</p>
+        <div class="row">
+          <button id="profileLoginBtn" class="btn primary">Log In</button>
+          <button id="profileRegisterBtn" class="btn">Create Account</button>
+        </div>
+      </div>
+      <div id="profileMain">
+        <div class="card">
+          <h3>My profile</h3>
+          <div id="profileInfo" class="profile-info"></div>
+        </div>
+        <form id="profileForm" class="card">
+          <h3>Edit profile</h3>
+          <label>Username</label>
+          <input id="profileUsername" type="text" required minlength="3" maxlength="50" autocomplete="username">
+          <p class="hint">You can change your username - you will stay logged in.</p>
+          <label>Full name</label>
+          <input id="profileFullName" type="text" required maxlength="100">
+          <label>Email</label>
+          <input id="profileEmail" type="email" maxlength="150" placeholder="you@example.com">
+          <button type="submit" class="btn primary">Save Profile</button>
+          <p id="profileMsg" class="msg"></p>
+          <p id="profileError" class="error"></p>
+        </form>
+        <form id="passwordForm" class="card">
+          <h3>Change password</h3>
+          <label>Current password</label>
+          <input id="currentPassword" type="password" required autocomplete="current-password">
+          <label>New password (min 6 characters)</label>
+          <input id="newPassword2" type="password" required minlength="6" autocomplete="new-password">
+          <button type="submit" class="btn primary">Change Password</button>
+          <p id="passwordMsg" class="msg"></p>
+        </form>
+        <div class="card" id="securityCard">
+          <h3>Password recovery (security question + code)</h3>
+          <p class="hint">If you forget your password, you can reset it with your
+            <strong>8-digit recovery code</strong> or the answer to your security question.
+            No email code is needed. An admin can never set or see your password.</p>
+          <div class="code-warn-box">
+            <strong>Your recovery code is also your notes-encryption code.</strong>
+            Save this code. It can never be reset or recovered — nobody can re-issue it.
+            If you forget your password <em>and</em> this code, your encrypted notes will be deleted.
+          </div>
+          <div id="securityInfo" class="profile-info"></div>
+          <form id="securityForm">
+            <h4>Change security question &amp; answer</h4>
+            <label>Current password *</label>
+            <input id="secCurrentPassword" type="password" required autocomplete="current-password">
+            <label>Security question *</label>
+            <select id="secQuestionSelect"></select>
+            <input id="secQuestionCustom" type="text" class="hidden" placeholder="Write your own question" maxlength="200">
+            <label>Your answer *</label>
+            <input id="secAnswer" type="text" required minlength="2" maxlength="200" placeholder="Answer (case does not matter)">
+            <button type="submit" class="btn primary">Save Security Question</button>
+            <p id="securityMsg" class="msg"></p>
+            <p id="securityError" class="error"></p>
+          </form>
+          <form id="trustedContactForm">
+            <h4>Trusted contact (for a lost-both reset)</h4>
+            <p class="hint">If you ever lose <strong>both</strong> your security answer and your
+              recovery code, a password reset needs an admin approval <strong>and</strong> your
+              trusted contact's approval, then a 24-hour safety delay. Choose someone with an
+              account here whom you trust. Leave blank for none (then an admin must verify your
+              identity in person).</p>
+            <label>Current password *</label>
+            <input id="tcCurrentPassword" type="password" required autocomplete="current-password">
+            <label>Trusted contact's username</label>
+            <input id="tcUsername" type="text" maxlength="50" placeholder="e.g. rahi (blank = none)" autocomplete="off">
+            <button type="submit" class="btn primary">Save Trusted Contact</button>
+            <p id="tcMsg" class="msg"></p>
+            <p id="tcError" class="error"></p>
+          </form>
+        </div>
+        <div class="card" id="contactInboxCard">
+          <h3>Password resets waiting for my approval <span id="contactInboxCount" class="count-pill">0</span></h3>
+          <p class="hint">You are someone's trusted contact. Approve only if you are sure the
+            request really came from them. After both approvals there is a 24-hour delay during
+            which they can cancel — nobody can act silently.</p>
+          <div id="contactInboxList"></div>
+          <p id="contactInboxEmpty" class="empty hidden">No reset requests need your approval.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN -->
+    <section id="tab-admin" class="tabpage hidden">
+      <div class="stats">
+        <div class="stat"><span id="aStatUsers">0</span><small>Users</small></div>
+        <div class="stat"><span id="aStatActive">0</span><small>Active</small></div>
+        <div class="stat warn-stat"><span id="aStatPending">0</span><small>Pending</small></div>
+        <div class="stat"><span id="aStatRejected">0</span><small>Rejected</small></div>
+        <div class="stat"><span id="aStatDisabled">0</span><small>Disabled</small></div>
+      </div>
+      <div class="stats">
+        <div class="stat"><span id="aStatAdmins">0</span><small>Admins</small></div>
+        <div class="stat"><span id="aStatTodos">0</span><small>All Tasks</small></div>
+        <div class="stat"><span id="aStatDone">0</span><small>Completed</small></div>
+        <div class="stat"><span id="aStatPercent">0%</span><small>Completion</small></div>
+        <div class="stat"><span id="aStatNotes">0</span><small>All Notes</small></div>
+      </div>
+
+      <div class="card pending-card">
+        <h3>Pending approvals <span id="pendingCount" class="count-pill">0</span></h3>
+        <p class="hint">These people registered themselves. Approve to let them log in, or reject to block them.</p>
+        <div id="pendingList"></div>
+        <p id="pendingEmpty" class="empty hidden">No pending registrations.</p>
+      </div>
+
+      <form id="userForm" class="card">
+        <h3>Add a new user (active immediately)</h3>
+        <div class="row">
+          <input id="newUsername" class="grow" type="text" placeholder="Username *" required minlength="3" maxlength="50">
+          <input id="newPassword" class="grow" type="password" placeholder="Password (min 6) *" required minlength="6">
+        </div>
+        <div class="row">
+          <input id="newFullName" class="grow" type="text" placeholder="Full name" maxlength="100">
+          <input id="newEmail" class="grow" type="email" placeholder="Email (optional)" maxlength="150">
+          <select id="newRole">
+            <option value="USER" selected>USER</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+        <button type="submit" class="btn primary">Create User</button>
+        <p id="adminMsg" class="msg"></p>
+      </form>
+
+      <div class="card reset-queue-card">
+        <h3>Password reset requests <span id="resetQueueCount" class="count-pill">0</span></h3>
+        <p class="hint">Supervised resets for users who lost <strong>both</strong> their security
+          answer and recovery code. An admin can never set or see a password: approve here, the
+          trusted contact approves too, a 24-hour delay runs (the user can cancel), then you hand
+          over the one-time completion code and the user sets their own new password.</p>
+        <div id="resetQueueList"></div>
+        <p id="resetQueueEmpty" class="empty hidden">No password reset requests.</p>
+      </div>
+
+      <div class="card">
+        <h3>All users</h3>
+        <p class="hint">Change a role to make someone an admin (or back to a normal user).
+          "Unlock reset tries" clears the forgot-password lockout after too many wrong attempts —
+          it never touches the user's password.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Username</th><th>Full name</th><th>Email</th><th>Role</th><th>Status</th><th>Tasks</th><th>Notes</th><th>Joined</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="userTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Recent activity (all users)</h3>
+        <div id="adminActivityList" class="activity-list"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===== AUTH MODAL (only opens when the user clicks Log In / Create Account) ===== -->
+<div id="authModal" class="modal-overlay hidden">
+  <div class="modal-card">
+    <button id="authCloseBtn" class="modal-close" title="Close">✕</button>
+    <h1>To-Do List Manager</h1>
+    <p class="subtitle">Log in to save your tasks permanently in your account.</p>
+
+    <div class="auth-switch">
+      <button id="showLoginBtn" class="auth-tab active" type="button">Log In</button>
+      <button id="showRegisterBtn" class="auth-tab" type="button">Create Account</button>
+    </div>
+
+    <!-- Login form (Enter submits) -->
+    <form id="loginForm">
+      <label>Username</label>
+      <input id="loginUsername" type="text" placeholder="e.g. rahi" autocomplete="username" required>
+      <label>Password</label>
+      <input id="loginPassword" type="password" placeholder="Your password" autocomplete="current-password" required>
+      <button type="submit" class="btn primary full">Log In</button>
+      <p id="loginError" class="error"></p>
+      <p id="loginMsg" class="msg"></p>
+      <p class="forgot-link"><a href="#" id="forgotLink">Forgot password?</a></p>
+    </form>
+
+    <!-- Forgot password, step 1: username (Enter submits) -->
+    <form id="forgotStartForm" class="hidden">
+      <h3 class="forgot-title">Reset your password</h3>
+      <p class="hint">Step 1 of 3 — enter your username. You will then prove it is you
+        with your 8-digit recovery code <em>or</em> your security-question answer.</p>
+      <label>Username</label>
+      <input id="forgotUsername" type="text" placeholder="Your username" autocomplete="username" required>
+      <button type="submit" class="btn primary full">Continue</button>
+      <p id="forgotStartError" class="error"></p>
+      <p class="contact-admin hidden" id="forgotStartContact">Still stuck? Contact the admin:
+        <a href="mailto:asrahi420@gmail.com">asrahi420@gmail.com</a></p>
+      <p class="forgot-link"><a href="#" id="lostBothLink">I lost both my answer and my recovery code</a></p>
+      <p class="forgot-link"><a href="#" id="forgotBackToLogin1">Back to Log In</a></p>
+    </form>
+
+    <!-- Lost-both reset: supervised reset with approvals + delay -->
+    <div id="lostBothView" class="hidden">
+      <h3 class="forgot-title">Lost both your answer and code?</h3>
+      <p class="hint">A supervised reset needs an <strong>admin approval</strong> and your
+        <strong>trusted contact's approval</strong>, then a <strong>24-hour safety delay</strong>
+        (your old password keeps working during the delay, and you can cancel). After that, the
+        admin hands you a one-time code and you set a new password yourself.
+        <strong>Warning:</strong> your old encrypted notes will be deleted because the encryption
+        code is lost. This cannot be undone.</p>
+      <form id="lostStartForm">
+        <label>Username</label>
+        <input id="lostUsername" type="text" placeholder="Your username" autocomplete="username" required>
+        <button type="submit" class="btn primary full">Request supervised reset</button>
+      </form>
+      <div id="lostStatusBox" class="hidden">
+        <div class="security-q-box">
+          <span class="security-q-label">Reset status</span>
+          <strong id="lostStatusText">—</strong>
+          <p class="hint" id="lostStatusMsg"></p>
+          <p class="hint" id="lostStatusNotes"></p>
+        </div>
+        <button type="button" id="lostRefreshBtn" class="btn small">Refresh status</button>
+        <form id="lostCancelForm">
+          <h4>Remembered it after all? Cancel the reset</h4>
+          <label>Security answer</label>
+          <input id="lostCancelAnswer" type="text" placeholder="Your answer" autocomplete="off">
+          <div class="or-divider"><span>OR</span></div>
+          <label>8-digit recovery code</label>
+          <input id="lostCancelCode" type="text" inputmode="numeric" autocomplete="off" placeholder="8-digit code" maxlength="12">
+          <button type="submit" class="btn full">Cancel reset</button>
+        </form>
+        <form id="lostCompleteForm" class="hidden">
+          <h4>Finish the reset</h4>
+          <p class="hint">The delay is over. Enter the one-time completion code from the admin
+            (or your trusted contact), then choose a new security question and password.
+            <strong>Your old encrypted notes will be deleted because the encryption code is
+            lost. This cannot be undone.</strong></p>
+          <label>One-time completion code *</label>
+          <input id="lostCode" type="text" inputmode="numeric" autocomplete="off" placeholder="8-digit code from the admin" maxlength="12" required>
+          <label>New security question *</label>
+          <select id="lostQuestionSelect"></select>
+          <input id="lostQuestionCustom" type="text" class="hidden" placeholder="Write your own question" maxlength="200">
+          <label>Your answer *</label>
+          <input id="lostAnswer" type="text" required minlength="2" maxlength="200" placeholder="Answer (case does not matter)" autocomplete="off">
+          <label>New password * (min 6 characters)</label>
+          <input id="lostNewPassword" type="password" required minlength="6" autocomplete="new-password">
+          <label>Confirm new password *</label>
+          <input id="lostNewPassword2" type="password" required minlength="6" autocomplete="new-password">
+          <button type="submit" class="btn primary full">Complete reset</button>
+        </form>
+      </div>
+      <p id="lostError" class="error"></p>
+      <p id="lostMsg" class="msg"></p>
+      <p class="forgot-link"><a href="#" id="lostBackToLogin">Back to Log In</a></p>
+    </div>
+
+    <!-- Lost-both completion: the fresh recovery code -->
+    <div id="lostSuccessView" class="hidden">
+      <h3 class="forgot-title">Password reset complete!</h3>
+      <p id="lostSuccessMsg" class="msg"></p>
+      <div class="code-box">
+        <div class="code-label">Your new 8-digit recovery code</div>
+        <div class="code-value" id="lostCodeValue">00000000</div>
+        <button type="button" id="lostCodeCopyBtn" class="btn small">Copy code</button>
+        <p class="code-warn">Save this code. It can never be reset or recovered.
+          If you forget your password and this code, your encrypted notes will be deleted.</p>
+      </div>
+      <button type="button" id="lostSuccessDoneBtn" class="btn primary full">I saved my code — go to Log In</button>
+    </div>
+
+    <!-- Forgot password, step 2: code OR answer (Enter submits) -->
+    <form id="forgotVerifyForm" class="hidden">
+      <h3 class="forgot-title">Prove it is you</h3>
+      <p class="hint">Step 2 of 3 — give <strong>either one</strong> of these:</p>
+      <div class="security-q-box">
+        <span class="security-q-label">Your security question</span>
+        <strong id="forgotQuestion">—</strong>
+      </div>
+      <label>Answer to the security question</label>
+      <input id="forgotAnswer" type="text" placeholder="Your answer" autocomplete="off">
+      <div class="or-divider"><span>OR</span></div>
+      <label>8-digit recovery code</label>
+      <input id="forgotCode" type="text" inputmode="numeric" autocomplete="off"
+             placeholder="8-digit code" maxlength="12">
+      <button type="submit" class="btn primary full">Verify</button>
+      <p id="forgotVerifyError" class="error"></p>
+      <p class="contact-admin hidden" id="forgotVerifyContact">Cannot reset it yourself?
+        Contact the admin: <a href="mailto:asrahi420@gmail.com">asrahi420@gmail.com</a>
+        — the admin cannot set or see your password, but can unlock your tries or approve a
+        supervised reset.</p>
+      <p class="forgot-link"><a href="#" id="forgotBackToLogin2">Back to Log In</a></p>
+    </form>
+
+    <!-- Forgot password, step 3: new password (Enter submits) -->
+    <form id="forgotResetForm" class="hidden">
+      <h3 class="forgot-title">Set a new password</h3>
+      <p class="hint">Step 3 of 3 — identity verified. Choose your new password now
+        (this reset link works once and expires in 10 minutes).</p>
+      <label>New password * (min 6 characters)</label>
+      <input id="forgotNewPassword" type="password" required minlength="6" autocomplete="new-password">
+      <label>Confirm new password *</label>
+      <input id="forgotNewPassword2" type="password" required minlength="6" autocomplete="new-password">
+      <button type="submit" class="btn primary full">Reset Password</button>
+      <p id="forgotResetError" class="error"></p>
+      <p class="contact-admin hidden" id="forgotResetContact">Something went wrong?
+        Contact the admin: <a href="mailto:asrahi420@gmail.com">asrahi420@gmail.com</a></p>
+      <p class="forgot-link"><a href="#" id="forgotBackToLogin3">Back to Log In</a></p>
+    </form>
+
+    <!-- Registration success: the one-time recovery code -->
+    <div id="registerSuccess" class="hidden">
+      <h3 class="forgot-title">Account created!</h3>
+      <p id="registerSuccessMsg" class="msg"></p>
+      <div class="code-box">
+        <div class="code-label">Your 8-digit recovery code</div>
+        <div class="code-value" id="registerCodeValue">00000000</div>
+        <button type="button" id="registerCodeCopyBtn" class="btn small">Copy code</button>
+        <p class="code-warn">Save this code. It can never be reset or recovered — it is shown
+          only once. If you forget your password and this code, your encrypted notes will be
+          deleted.</p>
+      </div>
+      <button type="button" id="registerSuccessDoneBtn" class="btn primary full">I saved my code — go to Log In</button>
+    </div>
+
+    <!-- Register form (Enter submits) -->
+    <form id="registerForm" class="hidden">
+      <label>Username *</label>
+      <input id="regUsername" type="text" placeholder="Choose a username" required minlength="3" maxlength="50" autocomplete="username">
+      <label>Full name *</label>
+      <input id="regFullName" type="text" placeholder="Your full name" required maxlength="100" autocomplete="name">
+      <label>Email *</label>
+      <input id="regEmail" type="email" placeholder="you@example.com" required maxlength="150" autocomplete="email">
+      <label>Password * (min 6 characters)</label>
+      <input id="regPassword" type="password" required minlength="6" autocomplete="new-password">
+      <label>Confirm password *</label>
+      <input id="regPassword2" type="password" required minlength="6" autocomplete="new-password">
+      <div class="security-box">
+        <strong>Password recovery</strong>
+        <p class="hint">If you ever forget your password, you can reset it with your
+          security-question answer or the 8-digit recovery code we give you next.
+          No email code is needed.</p>
+        <label>Security question *</label>
+        <select id="regQuestionSelect"></select>
+        <input id="regQuestionCustom" type="text" class="hidden" placeholder="Write your own question" maxlength="200">
+        <label>Your answer *</label>
+        <input id="regAnswer" type="text" required minlength="2" maxlength="200"
+               placeholder="Answer (case does not matter)" autocomplete="off">
+        <label>Trusted contact's username (optional)</label>
+        <input id="regTrustedContact" type="text" maxlength="50" autocomplete="off"
+               placeholder="Username of someone you trust here">
+        <p class="hint">If you ever lose both your answer and your recovery code, this person
+          (plus an admin) must approve a supervised reset. You can change this later in Profile.</p>
+        <p class="hint">🔒 Your notes are encrypted in your browser. The recovery code you get
+          next is also the encryption code — it can never be reset.</p>
+      </div>
+      <button type="submit" class="btn primary full">Create Account</button>
+      <p id="registerMsg" class="msg"></p>
+      <p id="registerError" class="error"></p>
+      <p class="hint">After registering, an admin must approve your account before you can log in.
+        Your guest tasks stay in this browser and move into your account at your first login.</p>
+    </form>
+
+  </div>
+</div>
+
+<div id="toastBox" class="toast-box"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

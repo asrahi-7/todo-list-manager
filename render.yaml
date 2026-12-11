@@ -1,0 +1,38 @@
+# Render free-tier web service (no credit card needed for the free plan).
+# One service runs everything: Spring Boot serves the API + the front end.
+# The database is a free Neon Postgres, connected through env vars below.
+services:
+  - type: web
+    name: todo-list-manager
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      # Demo-account seeding (values set privately in the Render
+      # dashboard, never committed; existing accounts are untouched)
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_ADMIN_ANSWER
+        sync: false
+      - key: SEED_ADMIN_CODE
+        sync: false
+      - key: SEED_RAHI_PASSWORD
+        sync: false
+      - key: SEED_RAHI_ANSWER
+        sync: false
+      - key: SEED_RAHI_CODE
+        sync: false
+      - key: SEED_GUEST_PASSWORD
+        sync: false
+      - key: SEED_GUEST_ANSWER
+        sync: false
+      - key: SEED_GUEST_CODE
+        sync: false

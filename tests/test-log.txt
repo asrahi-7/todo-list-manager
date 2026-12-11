@@ -1,0 +1,269 @@
+=== Phase 1: fresh start + API tests ===
+PASS wrong password rejected (401)
+PASS admin login
+PASS admin role is ADMIN and status ACTIVE
+PASS admin creates user ACTIVE
+PASS duplicate username rejected (409)
+PASS user login
+PASS non-admin blocked from admin list (403)
+PASS non-admin blocked from admin stats (403)
+PASS non-admin blocked from pending list (403)
+PASS non-admin blocked from admin activity (403)
+PASS no token rejected (401)
+PASS register creates PENDING account (201)
+PASS register message mentions approval
+PASS register returns 8-digit recovery code
+PASS register without security question rejected (400)
+PASS pending user cannot login (403 + approval message)
+PASS pending user wrong password is generic 401
+PASS register mismatched passwords rejected (400)
+PASS register duplicate username rejected (409)
+PASS register duplicate email rejected (409)
+PASS register invalid email rejected (400)
+PASS admin pending list has guest + newstudent
+PASS non-admin cannot approve (403)
+PASS enable on pending refused with approve hint (400)
+PASS admin approves pending user
+PASS approving twice refused (400)
+PASS approved user can login
+PASS admin rejects pending user
+PASS rejected user cannot login (403 + not approved message)
+PASS rejected user cannot be enabled (400)
+PASS admin deletes rejected user
+PASS seeded guest approved
+PASS guest can login after approval
+PASS create todo
+PASS create overdue todo
+PASS list todos (2)
+PASS edit todo
+PASS toggle todo to completed
+PASS filter status=COMPLETED (1)
+PASS filter category=Personal (1)
+PASS filter priority=LOW (1)
+PASS search 'report' (1)
+PASS sort by priority returns list
+PASS paged list page 0 size 1
+PASS paged list page 1 differs
+PASS stats total=2 completed=1 overdue=1 pct=50
+PASS categories contain Study+Personal
+PASS create tag
+PASS duplicate tag name rejected (409)
+PASS create todo with tag
+PASS filter by tag (1)
+PASS tag list shows taskCount=1
+PASS delete tag
+PASS task survives tag deletion without tag
+PASS create daily recurring todo
+PASS complete recurring todo
+PASS next occurrence created for tomorrow
+PASS today's occurrence is done, tomorrow's is not (per-day clicking)
+PASS reopen + complete again creates no duplicate tomorrow
+PASS complete tomorrow's occurrence
+PASS day-after occurrence created pending, earlier days stay done
+PASS rapid toggles still create exactly one next occurrence
+PASS reminders overdue=1
+PASS reminders dueToday=1
+PASS reminders upcoming has soon + tomorrow occurrence
+PASS calendar groups by date sorted
+PASS CSV export content type + header
+PASS CSV export contains tasks
+PASS other user sees only own todos
+PASS other user cannot toggle my todo (404)
+PASS other user cannot delete my todo (404)
+PASS cannot attach another user's tag (404)
+PASS rahi reminders: 1 overdue, 2 due today (seeded weekly + Namaz)
+PASS rahi reminders: today's pending steps are Asr/Maghrib/Isha
+PASS create note
+PASS list notes (1)
+PASS edit note
+PASS other user cannot delete my note (404)
+PASS global search finds todo
+PASS global search finds note
+PASS global search is per-user (other user's task invisible)
+PASS global search finds own seeded task
+PASS delete todo
+PASS profile update
+PASS profile duplicate email rejected (409)
+PASS change password with wrong current rejected (400)
+PASS change password ok
+PASS old password no longer works (401)
+PASS new password works
+PASS admin disables user (DISABLED)
+PASS disabled user cannot login (403)
+PASS disabled user's old token blocked (403)
+PASS admin re-enables user
+PASS re-enabled user can login
+PASS own activity has REGISTERED + TASK_COMPLETED
+PASS admin activity has USER_APPROVED + USER_REJECTED
+PASS admin stats has status counts + completion %
+PASS admin user list has status + counts
+PASS admin cannot delete self (400)
+PASS admin deletes user
+PASS deleted user cannot login (401)
+PASS username change ok
+PASS old token still works after rename (session kept)
+PASS old username no longer logs in (401)
+PASS new username logs in
+PASS rename to taken username rejected (409)
+PASS activity log has USERNAME_CHANGED
+PASS guest claim without login rejected (401)
+PASS guest claim imports 2 todos + 1 note + 2 tags
+PASS claimed todos listed under the user
+PASS claimed todo kept fields + tags
+PASS claimed note listed
+PASS claim de-duplicates tags by name
+PASS claimed data invisible to other users
+PASS activity log has GUEST_DATA_CLAIMED
+PASS claimer pending cannot login (403)
+PASS claimer approved + login
+PASS claim after approval works
+PASS claimer sees claimed task
+PASS non-admin cannot change roles (403)
+PASS admin promotes user to ADMIN
+PASS promoted user can use admin endpoints
+PASS admin cannot demote self (400)
+PASS admin demotes back to USER
+PASS demoted user blocked from admin endpoints (403)
+PASS admin creates second ADMIN directly
+PASS second admin can login
+PASS admin set-password endpoint is gone (404)
+PASS user password unchanged by admin (old password still works)
+PASS admin activity has ROLE_CHANGED
+PASS forgot/start unknown user (404 + contact admin)
+PASS forgot/start returns the security question
+PASS forgot wrong answer rejected (400 + contact admin)
+PASS forgot wrong code rejected (400)
+PASS forgot correct answer (case-insensitive) issues token
+PASS forgot reset mismatched passwords rejected (400)
+PASS forgot reset succeeds
+PASS old password fails after forgot reset (401)
+PASS old session invalidated after forgot reset (401)
+PASS new password works after forgot reset
+PASS reset token is single-use (400 on reuse)
+PASS unknown reset token rejected (400)
+PASS claimer forgot/start ok
+PASS forgot correct recovery code issues token
+PASS claimer reset via code succeeds
+PASS claimer logs in with reset password
+PASS lockme wrong try 1 rejected (400)
+PASS lockme wrong try 2 rejected (400)
+PASS lockme wrong try 3 rejected (400)
+PASS lockme wrong try 4 rejected (400)
+PASS lockme wrong try 5 rejected (400)
+PASS 6th try locked out (429 + contact admin)
+PASS non-admin cannot unlock reset tries (403)
+PASS admin unlocks reset tries
+PASS correct answer works after admin unlock
+PASS admin activity has RESET_UNLOCKED
+PASS security info without login rejected (401)
+PASS security info shows question + has code
+PASS regenerate-code endpoint is gone (404)
+PASS original recovery code still works (code is permanent)
+PASS change Q/A with wrong password rejected (400)
+PASS change Q/A ok
+PASS forgot/start shows the new question
+PASS old answer no longer works (400)
+PASS new answer works
+PASS activity has PASSWORD_RESET_SELF + SECURITY_UPDATED
+PASS admin forgot/start returns seeded question
+PASS seeded admin code verifies
+PASS admin reset via code succeeds (password set back)
+PASS admin still logs in after code reset
+PASS seeded rahi answer verifies
+PASS seeded guest question present
+PASS legacy account without question gets contact-admin message (400)
+PASS legacy account can set security Q/A in profile
+PASS legacy account forgot/start works after setting Q/A
+PASS create task with 5 steps
+PASS steps carry times in time order
+PASS check one step -> 1/5 IN_PROGRESS
+PASS check second step -> 2/5
+PASS reminders list today's pending steps in time order
+PASS all steps done completes the task
+PASS next day created with steps reset
+PASS uncheck a step reopens progress (4/5)
+PASS recheck completes again
+PASS recheck does not duplicate tomorrow
+PASS add step endpoint
+PASS edit step endpoint
+PASS delete step endpoint
+PASS another user cannot toggle the step (404)
+PASS unknown step id -> 404
+PASS task toggle checks all steps
+PASS completing tomorrow creates day-after with fresh steps
+PASS guest claim with steps accepted
+PASS claimed steps keep times and checked state
+PASS register with notes keys + trusted contact (201)
+PASS register returns keySetupToken
+PASS register-keys stores wrapped keys
+PASS keySetupToken is single-use (400)
+PASS register with self as trusted contact rejected (400)
+PASS notes-keys hasKeys after registration setup
+PASS create encrypted note (201, no plaintext stored)
+PASS plaintext note rejected once keys exist (400)
+PASS encrypted note with stale keyVersion rejected (400)
+PASS server search cannot see inside encrypted notes
+PASS security info shows trusted contact + notes encryption
+PASS encuser answer verify -> ANSWER proof
+PASS encuser answer reset ok
+PASS notes locked after answer-only reset
+PASS locked notes preserved (not auto-deleted)
+PASS manual delete of locked notes works
+PASS locked notes gone after manual delete
+PASS new encrypted note after manual delete
+PASS encuser code verify -> CODE proof
+PASS encuser code reset ok
+PASS notes locked until browser rewraps after code reset
+PASS rewrap with new password unlocks notes
+PASS note preserved through code reset
+PASS encuser password change ok
+PASS password change marks notes locked until rewrap
+PASS rewrap after password change unlocks
+PASS recovery code unchanged across password changes
+PASS legacy plaintext note before setup
+PASS notes-keys setup for legacy account
+PASS migration PUT encrypts legacy note
+PASS encrypted note cannot be downgraded (400)
+PASS lostuser encrypted note created
+PASS lost-both request created (PENDING_APPROVALS)
+PASS old password still works while approvals pending
+PASS admin queue shows the request
+PASS trusted contact inbox shows the request
+PASS wrong contact cannot approve (403)
+PASS admin approves lost-both request
+PASS still pending until contact approves
+PASS trusted contact approves
+PASS delay 0 in tests -> READY with deletion warning
+PASS old password rejected once READY (403)
+PASS old session blocked once READY (403)
+PASS admin reveals completion code
+PASS wrong completion code rejected (400)
+PASS lost-both completion succeeds + deletes encrypted notes
+PASS sessions invalidated at completion (401)
+PASS new password works after lost-both completion
+PASS reset banner flag set after completion
+PASS old encrypted notes deleted by lost-both completion
+PASS reset banner dismiss works
+PASS fresh recovery code works after lost-both
+PASS audit log has full lost-both trail
+PASS cancel by proof cancels the reset
+PASS old password keeps working after cancel
+PASS cancelled reset cannot be completed (400)
+PASS admin cannot approve own reset (400)
+PASS admin cancels own stray request
+PASS no-contact approval without in-person rejected (400)
+PASS no-contact approval with in-person works
+PASS in-person path reaches READY (delay 0)
+PASS cancel by code works
+PASS persistence marker created
+
+=== 257/257 checks passed ===
+
+=== Phase 2: restart app, data must survive ===
+PASS login works after restart
+PASS data persists across restart (marker todo found)
+PASS seed notes still present after restart
+PASS approved guest still ACTIVE after restart
+PASS seed tags still present after restart
+
+ALL TESTS PASSED
