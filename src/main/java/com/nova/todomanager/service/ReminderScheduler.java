@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 /**
@@ -28,6 +29,11 @@ public class ReminderScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(ReminderScheduler.class);
 
+    // Reminder times are wall-clock times in the app's home zone.
+    // The production server clock runs on UTC, so "now" must be
+    // taken in Asia/Dhaka or reminders would fire six hours late.
+    static final ZoneId APP_ZONE = ZoneId.of("Asia/Dhaka");
+
     private final TodoRepository todoRepository;
     private final ActivityService activityService;
 
@@ -44,7 +50,7 @@ public class ReminderScheduler {
     public void scanDueReminders() {
         List<TodoItem> due = todoRepository
                 .findByReminderAtLessThanEqualAndReminderNotifiedFalseAndStatusNot(
-                        LocalDateTime.now(), TaskStatus.COMPLETED);
+                        LocalDateTime.now(APP_ZONE), TaskStatus.COMPLETED);
         for (TodoItem item : due) {
             item.setReminderNotified(true);
             todoRepository.save(item);
